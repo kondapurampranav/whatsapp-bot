@@ -363,7 +363,7 @@ class ReminderStore:
                 if not client or not hasattr(client, "send_message"):
                     raise RuntimeError("WhatsApp client is unavailable")
                 from features.neonize_policy import allow_reminder_delivery
-                with allow_reminder_delivery(destination):
+                with allow_reminder_delivery(destination, assignments=batch):
                     if team_delivery:
                         mention_jids = [item["user_jid"] for item in batch]
                         _send_with_mentions(
