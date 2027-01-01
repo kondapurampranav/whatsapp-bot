@@ -184,8 +184,16 @@ def _reminder_key(value) -> str:
 
     Unlike ``_direct_key`` this accepts group chats too -- reminder replies
     need to be recognized in the reminder group, not just in DMs.
+    Direct chats canonicalize through known LID aliases, so a reminder
+    recorded under a phone JID matches a reply arriving on the @lid chat
+    (and vice versa). Unknown aliases keep their raw form (fail closed).
     """
-    return _jid_text(value)
+    jid = _jid_text(value)
+    if jid.endswith(("@s.whatsapp.net", "@lid")):
+        from db.auth import canonical_jid
+
+        return canonical_jid(jid)
+    return jid
 
 
 @contextmanager

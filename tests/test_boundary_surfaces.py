@@ -149,6 +149,42 @@ def test_group_reminder_reply_is_recognized():
     )
     assert is_reminder_reply(reply)
 
+def test_dm_reminder_reply_on_lid_chat_matches_phone_record():
+    """A DM reminder recorded under the assignee's phone JID must still be
+            recognized when the quote-reply arrives on the @lid chat addressing
+            (canonical key via the LID->phone alias registry)."""
+    from db.work_store import _JID_ALIASES
+
+    class Response:
+        ID = "reminder-lid-1"
+
+    class Client:
+        def send_message(self, destination, text):
+            return Response()
+
+    client = Client()
+    install_outbound_policy(client, {"12345@g.us"})
+    _JID_ALIASES["55555"] = "99999"
+    try:
+        with allow_reminder_delivery("99999@s.whatsapp.net"):
+            client.send_message("99999@s.whatsapp.net", "reminder")
+
+        reply = SimpleNamespace(
+            Info=SimpleNamespace(
+                MessageSource=SimpleNamespace(Chat="55555@lid"),
+            ),
+            Message=SimpleNamespace(
+                extendedTextMessage=SimpleNamespace(
+                    contextInfo=SimpleNamespace(stanzaID="reminder-lid-1"),
+                ),
+            ),
+        )
+        assert is_reminder_reply(reply)
+        with allow_reminder_reply(reply):
+            client.send_message("55555@lid", "reply")
+    finally:
+        _JID_ALIASES.pop("55555", None)
+
 
 def test_allow_reply_to_source_chat_permits_replying_to_an_unconfigured_group():
     """A command from a group the bot has joined but that isn't in the
